@@ -64,3 +64,42 @@ def test_other_language_clients_against_the_real_cluster(cl, language):
         pytest.skip(f"{binary} is not installed")
     base = ["node", str(ROOT / "sdk/typescript/src/cli.ts")] if language == "typescript" else ["java", "-cp", str(ROOT / "build/java"), "raftclient.Cli"]
     nodes = ",".join(cl.addresses)       # in id order: a redirect names the leader by its id, which the client uses as an index
+
+    def run(*args):
+        out = subprocess.run(base + [nodes, *args], capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+        return out.stdout.strip()
+    key = f"from-{language}"
+    assert run("put", key, "5") == "ok"
+    assert run("cas", key, "5", "6") == "ok"
+    assert run("cas", key, "5", "7") == "fail"
+    assert run("get", key) == "6"
+    assert do(cl, {"op": "get", "key": key}) == "6", "the Python client sees what the other client wrote"
+
+
+def test_leader_killed_a_new_one_takes_over_and_nothing_acknowledged_is_lost():
+    with cluster.Cluster(fsync=True) as c:
+        for i in range(20):
+            put(c, f"k{i}", str(i))
+        old = c.wait_for_leader()
+        c.kill(old)
+        new = c.wait_for_leader(not_node=old)
+        assert new != old
+        assert [do(c, {"op": "get", "key": f"k{i}"}) for i in range(20)] == [str(i) for i in range(20)]
+        put(c, "after", "1")
+        c.start_node(old)
+        deadline = time.time() + 5
+        while time.time() < deadline and (c.status(old) or {}).get("commit", 0) < c.status(new)["commit"]:
+            time.sleep(0.05)
+        assert c.status(old)["commit"] >= c.status(new)["commit"] - 1, "the restarted node should catch up from the new leader"
+
+
+def test_whole_cluster_restart_keeps_the_data():
+    with cluster.Cluster(fsync=True) as c:
+        put(c, "durable", "yes")
+        for i in range(c.n):
+            c.kill(i)
+        for i in range(c.n):
+            c.start_node(i)
+        c.wait_for_leader()
+        assert do(c, {"op": "get", "key": "durable"}) == "yes"
