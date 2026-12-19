@@ -1,0 +1,23 @@
+{
+  "histories": 20000,
+  "linearizable_by_reference": 12575,
+  "disagreements": 0,
+  "operations": 80609,
+  "reference_seconds": 3.0829582640000126,
+  "rust_seconds_including_process_start": 0.1159335720000172,
+  "simulated": {
+    "runs": 5000,
+    "operations": 221768,
+    "seconds": 0.1565363710000156,
+    "operations_per_second": 1416718.6742816332,
+    "summary": "5000 runs: 5000 linearizable, 0 not, 0 undecided"
+  },
+  "wide": {
+    "runs": 200,
+    "clients": 12,
+    "keys": 1,
+    "operations": 66417,
+    "seconds": 0.12095034599997234,
+    "summary": "200 runs: 200 linearizable, 0 not, 0 undecided"
+  }
+}
