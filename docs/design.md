@@ -13,3 +13,20 @@ have been applied. Two callers drive it:
   persistent state goes to a file.
 
 What the simulator tests is therefore the code that runs in production, and not a model of it.
+
+## Persist, then send
+
+After every step the caller must store the node's persistent state (term, vote, log) before sending any
+message the step produced. A vote that is sent and then forgotten in a crash can be given twice. An
+acknowledgement that is sent for an entry not yet on disk can lead to an entry being committed and then
+lost. Both callers do this in one place: `collect` in the simulator, `flush` in the server.
+
+## What the simulator checks
+
+Two properties, at every step, by looking inside the nodes:
+
+- **Election safety**: no two nodes lead the same term.
+- **State machine safety**: no two nodes apply different entries at the same index.
+
+These are the properties the Raft paper proves. They are cheap to check and they catch most defects
+quickly. They cannot see what clients were told.
