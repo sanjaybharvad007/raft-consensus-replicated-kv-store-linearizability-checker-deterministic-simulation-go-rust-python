@@ -288,3 +288,36 @@ real disk. The server exists to show that the simulated code also runs for real,
 - **Retrying every failed request in the clients.** A compare-and-set that gets no answer may have been
   applied; sent again, it reports failure for a change the client itself made. Both clients retry only
   puts and gets.
+
+## Limitations
+
+- **No log compaction, snapshots or membership changes.** The log grows without bound.
+- **Reads go through the log.** Correct and slow. Leases or read-index are not implemented.
+- **Retries are not deduplicated by the server.** A put sent twice is applied twice. That is harmless for
+  the final value and means a retried put can overwrite a later write by another client. A production
+  store attaches a client id and sequence number and applies each command once.
+- **The server is unoptimised**: whole-file persistence, one HTTP request per message, no batching.
+- **Simulation is not proof.** 30,000 clean runs did not find `commit-old-term`; some other defect could
+  be hiding the same way. Model checking (for example TLA+) explores interleavings exhaustively for small
+  configurations and was not done.
+- **The simulator's faults are independent and random.** It has no notion of clock skew, slow disks, or a
+  node that is alive and answering very slowly.
+- **The checker is exponential** in the number of concurrent operations per key. It is given a limit on
+  search states and answers "unknown" beyond it; no history in these experiments hit the limit.
+- **Histories are short**: about 45 operations per simulated run. Longer runs would catch slow-burning
+  inconsistencies more often and cost more to check.
+- **The checker models one register per key.** It does not model transactions or multi-key operations.
+- **The Java client accepts only text that needs no JSON escaping.**
+- **Each experiment was run once.** Simulated results are exactly repeatable; real-cluster timings are not.
+
+## What was not run
+
+- The GitHub Actions workflow.
+- Any real network, and any machine other than this one. All "real cluster" results are three processes
+  on localhost.
+- Jepsen, Porcupine or Knossos, for comparison with the checker here.
+- TLA+ or any other model checker.
+- Clusters larger than five nodes; runs longer than 8,000 ticks or 20 seconds.
+- A real disk under fsync.
+- macOS and Windows.
+- The TypeScript client is not type-checked (Node runs it by stripping types).
