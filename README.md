@@ -321,3 +321,40 @@ real disk. The server exists to show that the simulated code also runs for real,
 - A real disk under fsync.
 - macOS and Windows.
 - The TypeScript client is not type-checked (Node runs it by stripping types).
+
+## Reproducing the numbers
+
+```bash
+make build
+python experiments/run_all.py     # about eight minutes; writes results/*.json
+python scripts/report.py          # redraws results/figures/*.png
+```
+
+| File | Experiment | Findings |
+|---|---|---|
+| `results/checkers.json` | `experiments/exp_checkers.py` | 2 |
+| `results/detection.json` | `experiments/exp_detection.py` | 1, 3, 4, 5 |
+| `results/election.json` | `experiments/exp_election.py` | 7 |
+| `results/real.json` | `experiments/exp_real.py` | 6, 8 |
+
+Every simulated number is a function of the seeds and will come out the same. To look at one run:
+`build/raftsim -seeds 90:90 -bug local-read -history one.tsv`.
+
+## Layout
+
+```text
+go/raft/           the algorithm; unit tests; the Figure 8 script
+go/sim/            deterministic simulator
+go/cmd/raftsim/    run many seeds, write histories and statistics
+go/cmd/kvnode/     real server
+checker/           Rust linearizability checker (library and command-line tool)
+pycheck/           Python: reference checker, history generator, real-cluster harness, campaign runner
+sdk/typescript/    TypeScript client
+sdk/java/          Java client
+sql/               schema.sql, analysis.sql
+tests/             pytest: checkers, simulation and SQL, real cluster
+experiments/       one script per experiment
+scripts/           report.py (figures), demo.sh
+results/           JSON written by the experiments, figures
+docs/              design, the nine defects, history format
+```
