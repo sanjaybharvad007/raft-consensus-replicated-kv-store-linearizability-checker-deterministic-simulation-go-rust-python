@@ -21,3 +21,25 @@ def test_bad_arguments():
     assert subprocess.run([SIM, "-bug", "no-such-bug"], capture_output=True).returncode == 2
     assert subprocess.run([SIM, "-seeds", "5"], capture_output=True).returncode == 2
     assert subprocess.run([str(ROOT / "build" / "lincheck")], capture_output=True).returncode == 2
+
+
+@pytest.fixture(scope="module")
+def con():
+    c = analysis.connect()
+    analysis.campaign(c, "correct", "1:400")
+    analysis.campaign(c, "no-quorum", "1:200", bug="commit-no-quorum")
+    analysis.campaign(c, "local-read", "1:600", bug="local-read")
+    analysis.campaign(c, "calm", "1:50", drop=0, dup=0, crash_every=0, partition_every=0)
+    return c
+
+
+def test_correct_algorithm_passes_both_detectors(con):
+    row = next(r for r in analysis.run(con, "detection") if r["campaign"] == "correct")
+    assert (row["runs"], row["by_invariant"], row["by_checker"], row["undecided"], row["first_seed_caught"]) == (400, 0, 0, 0, None)
+
+
+def test_a_gross_defect_is_caught_by_both(con):
+    row = next(r for r in analysis.run(con, "detection") if r["campaign"] == "no-quorum")
+    assert row["by_invariant"] > 100 and row["by_checker"] > 5 and row["by_either"] >= row["by_invariant"]
+    kinds = {r["invariant"].strip() for r in analysis.run(con, "invariants_broken") if r["campaign"] == "no-quorum"}
+    assert kinds <= {"state machine safety", "election safety"} and kinds
