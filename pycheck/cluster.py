@@ -92,3 +92,53 @@ class Cluster:
             if s and s["role"] == "leader" and (best is None or s["term"] > best["term"]):
                 best = s
         return best["id"] if best else None
+
+    def wait_for_leader(self, timeout: float = 10.0, not_node: int = None) -> int:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            leader = self.leader()
+            if leader is not None and leader != not_node:
+                return leader
+            time.sleep(0.01)
+        raise TimeoutError("no leader")
+
+
+def call(port: int, cmd: dict, timeout: float = 4.0) -> tuple:
+    """One request to one node: ("ok", result), ("redirect", leader id) or ("unknown", None)."""
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+        conn.request("POST", "/kv", json.dumps(cmd), {"Content-Type": "application/json"})
+        resp = conn.getresponse()
+        body = resp.read()
+        conn.close()
+        if resp.status == 200:
+            return "ok", json.loads(body)["result"]
+        if resp.status == 409:
+            return "redirect", json.loads(body)["leader"]
+        return "unknown", None
+    except ConnectionRefusedError:
+        return "redirect", -1                 # nothing is listening: the request was certainly not taken
+    except (OSError, http.client.HTTPException, ValueError):
+        return "unknown", None
+
+
+class Recorder:
+    """Collects a history from concurrent client threads. Times are a shared counter, so they are unique and
+    an operation that returned before another was invoked always has the smaller number."""
+
+    def __init__(self, run: int = 1):
+        self.run, self.lock, self.clock, self.next_id, self.ops = run, threading.Lock(), 0, 0, []
+
+    def invoke(self, client: int, cmd: dict) -> dict:
+        with self.lock:
+            self.clock += 1
+            self.next_id += 1
+            op = {"run": self.run, "id": self.next_id, "client": client, "op": cmd["op"], "key": cmd["key"], "value": cmd.get("value", ""), "expect": cmd.get("expect", ""),
+                  "invoke": self.clock, "return": -1, "result": "", "wall": time.perf_counter()}
+            self.ops.append(op)
+            return op
+
+    def complete(self, op: dict, result: str) -> None:
+        with self.lock:
+            self.clock += 1
+            op["return"], op["result"], op["wall_end"] = self.clock, result, time.perf_counter()
