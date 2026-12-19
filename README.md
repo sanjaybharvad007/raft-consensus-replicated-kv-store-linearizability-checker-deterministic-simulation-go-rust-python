@@ -259,3 +259,32 @@ A node waits between the timeout and twice the timeout before standing for elect
 than a message can take, nodes depose healthy leaders continuously: 482 terms in 4,000 ticks. From 6 ticks
 up the system works, and availability then falls slowly as a dead leader takes longer to notice. The best
 setting here, 10 ticks, is about twice the longest message delay.
+
+### 8. The real cluster
+
+| | |
+|---|---|
+| New leader after `kill -9` of the old one | 185 ms median (131 to 270 ms over 15 kills); the election timeout is 150 to 300 ms |
+| Throughput, 4 clients, no fsync | 331 operations/s, median 10.7 ms |
+| Throughput, 4 clients, fsync | 269 operations/s, median 13.5 ms |
+
+These are slow, for a known reason: the server rewrites its whole state file on every change and sends
+every message as its own HTTP request. The fsync is to a container's file system and says nothing about a
+real disk. The server exists to show that the simulated code also runs for real, and it was not tuned.
+
+## What did not work
+
+- **My first draft of the follower's commit rule.** A delayed request could move the commit index
+  backwards. Found by reading, fixed, and pinned by a unit test.
+- **Random testing against `commit-old-term`.** Finding 4. I expected five nodes and more partitions to be
+  enough. They were not.
+- **Process-level fault injection as a way to find defects.** Finding 6.
+- **Status 421 for "not the leader".** 421 Misdirected Request describes the situation exactly, and
+  `fetch()` in Node silently resends a request that gets a 421. Every redirected request from the
+  TypeScript client arrived twice, which the client's tests caught by counting requests on a fake server.
+  The server now answers 409.
+- **A checker test with 40 overlapping writes.** The search is exponential in the number of operations
+  that overlap on one key, and 40 was far beyond it. The test now uses 14 and the limitation is stated.
+- **Retrying every failed request in the clients.** A compare-and-set that gets no answer may have been
+  applied; sent again, it reports failure for a change the client itself made. Both clients retry only
+  puts and gets.
