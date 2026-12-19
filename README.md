@@ -63,3 +63,36 @@ Everything in this file was measured on one machine with 2 CPU cores.
 | Make and Bash | Build and demo | Yes |
 | matplotlib | Figures | Yes |
 | GitHub Actions | CI workflow | **Written, not run** |
+
+## Quick start
+
+Needs Go 1.22+, a Rust toolchain, a JDK 17+, Node 22.18+ and Python 3.10+.
+
+```bash
+pip install -r requirements.txt
+make build              # simulator and server (Go), checker (Rust), Java client -> build/
+make test               # every suite in every language
+bash scripts/demo.sh    # simulate with and without a defect, then kill the leader of a real cluster
+```
+
+Simulating and checking by hand:
+
+```bash
+build/raftsim -seeds 1:2000 -bug local-read -history h.tsv -stats s.ndjson
+build/lincheck h.tsv | grep violation
+# 90   violation   51   k0   57        run 90: operation 57 on key k0 cannot be explained
+```
+
+A real cluster:
+
+```bash
+P=0=127.0.0.1:7000,1=127.0.0.1:7001,2=127.0.0.1:7002
+for i in 0 1 2; do build/kvnode -id $i -peers $P -data /tmp/raft-n$i & done
+curl -d '{"op":"put","key":"a","value":"1","id":1}' 127.0.0.1:7000/kv     # {"result":"ok"}  or  409 {"leader":2}
+```
+
+```ts
+const kv = new RaftClient(["127.0.0.1:7000", "127.0.0.1:7001", "127.0.0.1:7002"]);
+await kv.put("a", "1");
+await kv.cas("a", "1", "2");   // true
+```
