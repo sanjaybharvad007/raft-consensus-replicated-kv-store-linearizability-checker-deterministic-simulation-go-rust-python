@@ -217,3 +217,45 @@ random runs did not.
 Six of these defects never showed in a test that only loses and duplicates messages, and a seventh showed once. Partitions
 are what expose defects in the log, because they are what let two parts of a cluster make progress apart.
 Every row is highest with all faults together: the kinds of failure compound.
+
+### 6. Killing the leader of a real cluster did not find the defects
+
+The same Raft code as three real processes, four concurrent clients, twenty seconds.
+
+| Defect planted | Failure injected | Times | Operations | Outcome unknown | History |
+|---|---|---|---|---|---|
+| none | leader killed with `kill -9`, restarted | 14 | 6,021 | 51 | linearizable |
+| none | leader frozen for 0.8 s, then resumed | 11 | 3,816 | 18 | linearizable |
+| `local-read` | leader frozen for 0.8 s, then resumed | 11 | 6,231 | 11 | linearizable |
+| `volatile-log` | leader killed with `kill -9`, restarted | 13 | 4,761 | 52 | linearizable |
+
+The last two rows are the result. A leader that answers reads from memory was frozen while the others
+elected a replacement, and resumed: exactly the situation in which it serves stale data. In eleven tries,
+no client happened to read from it in the instant before it learned it had been replaced. A node that
+loses its whole log on restart was killed thirteen times and the cluster never showed it, presumably because
+the other two nodes still had the data each time.
+
+The simulator caught `volatile-log` in 713 of 5,000 runs and `local-read` in 29. A test that kills
+processes on one machine controls when a failure starts, and has no control over the microseconds that
+decide whether a defect shows.
+
+### 7. Election timeout: too short is far worse than too long
+
+Simulated, 1,000 runs per setting, messages delayed 1 to 6 ticks, a crash about every 600 ticks.
+
+![Election timeout against availability](results/figures/election_timeout.png)
+
+| Election timeout (ticks) | Time without a leader | Terms per run | Operations completed per run |
+|---|---|---|---|
+| 3 | 40.0% | 482 | 388 |
+| 6 | 2.8% | 11.4 | 710 |
+| 10 | 2.4% | 5.5 | 703 |
+| 20 | 3.3% | 4.1 | 685 |
+| 40 | 5.3% | 3.6 | 664 |
+| 80 | 8.6% | 3.0 | 648 |
+| 160 | 15.7% | 2.9 | 597 |
+
+A node waits between the timeout and twice the timeout before standing for election. At 3 ticks, shorter
+than a message can take, nodes depose healthy leaders continuously: 482 terms in 4,000 ticks. From 6 ticks
+up the system works, and availability then falls slowly as a dead leader takes longer to notice. The best
+setting here, 10 ticks, is about twice the longest message delay.
