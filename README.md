@@ -197,3 +197,23 @@ between them, and then a fourth.
 write, tells the client so, and three other nodes then agree on a log in which the write never happened.
 With the correct algorithm the same sequence is harmless. A script of about thirty steps found what 32,500
 random runs did not.
+
+### 5. Without injected faults, seven of nine defects are invisible
+
+1,500 runs per cell; the number is runs in which either detector fired.
+
+| Defect | No faults | Loss and duplication | Crashes | Partitions | All |
+|---|---|---|---|---|---|
+| `commit-no-quorum` | 512 | 530 | 879 | 859 | 1,280 |
+| `double-vote` | 286 | 298 | 521 | 512 | 602 |
+| `vote-any-log` | 0 | 1 | 12 | 302 | 607 |
+| `volatile-log` | 0 | 0 | 100 | 0 | 215 |
+| `no-truncate` | 0 | 0 | 0 | 109 | 206 |
+| `stale-append` | 0 | 0 | 0 | 16 | 57 |
+| `local-read` | 0 | 0 | 1 | 2 | 11 |
+| `forget-vote` | 0 | 0 | 0 | 0 | 0 |
+| `commit-old-term` | 0 | 0 | 0 | 0 | 0 |
+
+Six of these defects never showed in a test that only loses and duplicates messages, and a seventh showed once. Partitions
+are what expose defects in the log, because they are what let two parts of a cluster make progress apart.
+Every row is highest with all faults together: the kinds of failure compound.
