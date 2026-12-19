@@ -42,3 +42,28 @@ def sequence_is_valid(sequence) -> bool:
             if matched:
                 state = op["value"]
     return True
+
+
+def respects_real_time(sequence) -> bool:
+    """If a returned before b was invoked, a must come before b."""
+    for i, later in enumerate(sequence):
+        for earlier in sequence[:i]:
+            if later["return"] >= 0 and later["return"] < earlier["invoke"]:
+                return False
+    return True
+
+
+def key_is_linearizable(ops: list) -> bool:
+    done = [o for o in ops if o["return"] >= 0]
+    unknown = [o for o in ops if o["return"] < 0]
+    for r in range(len(unknown) + 1):
+        for happened in itertools.combinations(unknown, r):
+            for order in itertools.permutations(done + list(happened)):
+                if respects_real_time(order) and sequence_is_valid(order):
+                    return True
+    return False
+
+
+def is_linearizable(ops: list) -> bool:
+    keys = sorted({o["key"] for o in ops})
+    return all(key_is_linearizable([o for o in ops if o["key"] == k]) for k in keys)
