@@ -103,3 +103,35 @@ def test_whole_cluster_restart_keeps_the_data():
             c.start_node(i)
         c.wait_for_leader()
         assert do(c, {"op": "get", "key": "durable"}) == "yes"
+
+
+def test_minority_cannot_serve():
+    with cluster.Cluster(fsync=False) as c:
+        put(c, "a", "1")
+        leader = c.wait_for_leader()
+        for i in range(c.n):
+            if i != leader:
+                c.kill(i)
+        outcome, _ = cluster.call(c.ports[leader], {"op": "put", "key": "a", "value": "2"}, timeout=5)
+        assert outcome == "unknown", "a leader without a majority must not acknowledge a write"
+
+
+def test_history_under_leader_kills_is_linearizable():
+    with cluster.Cluster(fsync=False) as c:
+        recorder = cluster.Recorder()
+
+        def chaos():
+            for _ in range(2):
+                time.sleep(0.8)
+                victim = c.leader()
+                if victim is not None:
+                    c.kill(victim)
+                    time.sleep(0.5)
+                    c.start_node(victim)
+
+        t = threading.Thread(target=chaos)
+        t.start()
+        cluster.workload(c, recorder, seconds=3.5, clients=4, keys=2)
+        t.join()
+        assert len(recorder.ops) > 200
+        assert cluster.check(recorder.ops)[0][1] == "linearizable"
