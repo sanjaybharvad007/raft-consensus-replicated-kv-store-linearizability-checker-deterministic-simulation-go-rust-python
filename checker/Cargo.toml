@@ -1,0 +1,16 @@
+[package]
+name = "lincheck"
+version = "1.0.0"
+edition = "2021"
+description = "Linearizability checker for histories of a key-value store with put, get and compare-and-set."
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "lincheck"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
