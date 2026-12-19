@@ -30,3 +30,12 @@ Two properties, at every step, by looking inside the nodes:
 
 These are the properties the Raft paper proves. They are cheap to check and they catch most defects
 quickly. They cannot see what clients were told.
+
+## What the checker checks
+
+`checker/` sees only the history: what each client asked, when, and what it was told. It decides whether
+some sequential execution explains all of it. The search is described at the top of `checker/src/lib.rs`.
+Its cost grows with the number of operations that overlap in time on one key, not with the length of the
+history, which is why histories here use several clients and few keys.
+
+The checker knows nothing about Raft. It would check any store with these three operations.
