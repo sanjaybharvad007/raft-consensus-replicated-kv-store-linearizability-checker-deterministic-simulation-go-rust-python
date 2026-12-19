@@ -27,3 +27,39 @@ Everything in this file was measured on one machine with 2 CPU cores.
 | Do crude real-world faults find the defects? | No. Killing or freezing the leader of a real cluster 11 to 14 times found neither of the two defects tried |
 | Election timeout | Shorter than the message delay: 40% of the time without a leader. The best setting was about twice the longest delay |
 | Real cluster failover | A new leader 185 ms (median) after `kill -9`, with a 150-300 ms election timeout |
+
+## Contents
+
+1. [Technologies](#technologies)
+2. [Quick start](#quick-start)
+3. [How it fits together](#how-it-fits-together)
+4. [Findings](#findings)
+5. [What did not work](#what-did-not-work)
+6. [Limitations](#limitations)
+7. [What was not run](#what-was-not-run)
+8. [Reproducing the numbers](#reproducing-the-numbers)
+9. [Layout](#layout)
+10. [Testing](#testing)
+11. [References](#references)
+
+## Technologies
+
+| Technology | Used for | Run here? |
+|---|---|---|
+| Go | Raft state machine, deterministic simulator, real server | Yes, 19 tests, also under the race detector |
+| Rust | Linearizability checker (Wing-Gong search with memoisation) | Yes, 12 tests |
+| Python | Reference checker, history generator, real-cluster harness, experiments | Yes, 22 tests |
+| TypeScript on Node 22 | Client with leader discovery and safe retries | Yes, 7 tests; not type-checked |
+| Java 21 | Client on `java.net.http` | Yes, 8 tests |
+| SQL on DuckDB | Reports over simulation campaigns | Yes |
+| Raft | Leader election, log replication, commitment | Implemented; no snapshots or membership changes |
+| Deterministic simulation testing | Finding rare interleavings repeatably | Yes |
+| Linearizability checking | Verifying what clients observed | Yes |
+| Fault injection on processes | `kill -9`, `SIGSTOP` | Yes |
+| Mutation testing | Nine planted defects | Yes |
+| HTTP and JSON | Transport between real nodes and clients | Yes |
+| Atomic file replacement and `fsync` | Durable state | Yes; the file system here is a container's, so the fsync numbers are not a disk's |
+| `go test`, `cargo test`, `node --test`, pytest | Test runners | Yes |
+| Make and Bash | Build and demo | Yes |
+| matplotlib | Figures | Yes |
+| GitHub Actions | CI workflow | **Written, not run** |
