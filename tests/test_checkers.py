@@ -38,3 +38,22 @@ def test_generator_makes_both_kinds_and_is_repeatable():
     rng = random.Random(1)
     verdicts = [reference.is_linearizable(histories.generate(rng)) for _ in range(300)]
     assert 60 < sum(verdicts) < 270
+
+
+def test_rust_checker_agrees_with_the_reference_on_generated_histories():
+    rng = random.Random(7)
+    all_ops, expected = [], {}
+    for run in range(2000):
+        ops = histories.generate(rng, max_ops=7, keys=rng.choice([1, 1, 2]))
+        for o in ops:
+            o["run"] = run
+        all_ops += ops
+        expected[run] = reference.is_linearizable(ops)
+    got = {int(row[0]): row[1] == "linearizable" for row in cluster.check(all_ops)}
+    assert got == expected
+    assert 400 < sum(expected.values()) < 1800
+
+
+def test_rust_checker_names_the_operation_that_cannot_be_placed():
+    rows = cluster.check(h((1, "put", "1", "", 1, 2, "ok"), (2, "put", "2", "", 3, 4, "ok"), (3, "get", "", "", 5, 6, "1")))
+    assert rows == [("1", "violation", "3", "k", "3")]
