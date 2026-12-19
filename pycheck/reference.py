@@ -18,3 +18,27 @@ def parse(text: str) -> list:
         ops.append({"run": int(run), "id": int(op_id), "client": int(client), "op": op, "key": key, "value": clean(value), "expect": clean(expect),
                     "invoke": int(invoke), "return": int(ret), "result": clean(result)})
     return ops
+
+
+def to_tsv(ops: list) -> str:
+    dash = lambda s: s if s != "" else "-"
+    return "".join(f"{o['run']}\t{o['id']}\t{o['client']}\t{o['op']}\t{o['key']}\t{dash(o['value'])}\t{dash(o['expect'])}\t{o['invoke']}\t{o['return']}\t{dash(o['result'])}\n" for o in ops)
+
+
+def sequence_is_valid(sequence) -> bool:
+    """Run the operations one after another on a register and compare each result with what the client saw."""
+    state = ""
+    for op in sequence:
+        done = op["return"] >= 0
+        if op["op"] == "put":
+            state = op["value"]
+        elif op["op"] == "get":
+            if done and op["result"] != state:
+                return False
+        else:
+            matched = state == op["expect"]
+            if done and (op["result"] == "ok") != matched:
+                return False
+            if matched:
+                state = op["value"]
+    return True
