@@ -132,3 +132,20 @@ wrong, and each has a unit test: it must not shorten its log when an older, shor
 a newer one, and it must not move its commit index backwards or past what the request vouches for. My
 first draft had the second one wrong. I found it by reading the code before the simulator existed, so I
 cannot say whether the simulator would have.
+
+### 2. Two independently written checkers agree
+
+The Rust checker is the one everything else relies on, so it was checked against a second one: a
+brute-force checker in Python that tries every order of the operations. They were given 20,000 small
+generated histories, about half of them with one result deliberately altered.
+
+| | |
+|---|---|
+| Histories | 20,000 (80,609 operations) |
+| Linearizable according to the reference | 12,575 |
+| Disagreements | 0 |
+| Reference checker | 3.1 s |
+| Rust checker | 0.12 s, including starting the process |
+
+On the simulator's own histories the Rust checker handles 1.4 million operations per second (5,000 runs,
+221,768 operations, 0.16 s).
