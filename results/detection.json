@@ -1,0 +1,295 @@
+{
+  "correct": {
+    "campaign": "correct",
+    "bug": "",
+    "runs": 20000,
+    "by_invariant": 0,
+    "by_checker": 0,
+    "by_either": 0,
+    "only_checker": 0,
+    "only_invariant": 0,
+    "undecided": 0,
+    "first_seed_caught": null
+  },
+  "main_runs": 5000,
+  "ablation_runs": 1500,
+  "bugs": [
+    {
+      "bug": "vote-any-log",
+      "runs": 5000,
+      "by_invariant": 1913,
+      "by_checker": 321,
+      "by_either": 1913,
+      "only_checker": 0,
+      "only_invariant": 1592,
+      "undecided": 0,
+      "first_seed_caught": 1,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 1,
+        "crashes": 12,
+        "partitions": 302,
+        "all": 607
+      }
+    },
+    {
+      "bug": "double-vote",
+      "runs": 5000,
+      "by_invariant": 2083,
+      "by_checker": 5,
+      "by_either": 2083,
+      "only_checker": 0,
+      "only_invariant": 2078,
+      "undecided": 0,
+      "first_seed_caught": 1,
+      "caught_by_fault": {
+        "none": 286,
+        "loss and duplication": 298,
+        "crashes": 521,
+        "partitions": 512,
+        "all": 602
+      }
+    },
+    {
+      "bug": "forget-vote",
+      "runs": 5000,
+      "by_invariant": 0,
+      "by_checker": 0,
+      "by_either": 0,
+      "only_checker": 0,
+      "only_invariant": 0,
+      "undecided": 0,
+      "first_seed_caught": null,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 0,
+        "crashes": 0,
+        "partitions": 0,
+        "all": 0
+      }
+    },
+    {
+      "bug": "volatile-log",
+      "runs": 5000,
+      "by_invariant": 713,
+      "by_checker": 53,
+      "by_either": 713,
+      "only_checker": 0,
+      "only_invariant": 660,
+      "undecided": 0,
+      "first_seed_caught": 9,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 0,
+        "crashes": 100,
+        "partitions": 0,
+        "all": 215
+      }
+    },
+    {
+      "bug": "commit-old-term",
+      "runs": 5000,
+      "by_invariant": 0,
+      "by_checker": 0,
+      "by_either": 0,
+      "only_checker": 0,
+      "only_invariant": 0,
+      "undecided": 0,
+      "first_seed_caught": null,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 0,
+        "crashes": 0,
+        "partitions": 0,
+        "all": 0
+      }
+    },
+    {
+      "bug": "no-truncate",
+      "runs": 5000,
+      "by_invariant": 686,
+      "by_checker": 47,
+      "by_either": 686,
+      "only_checker": 0,
+      "only_invariant": 639,
+      "undecided": 0,
+      "first_seed_caught": 13,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 0,
+        "crashes": 0,
+        "partitions": 109,
+        "all": 206
+      }
+    },
+    {
+      "bug": "stale-append",
+      "runs": 5000,
+      "by_invariant": 194,
+      "by_checker": 2,
+      "by_either": 194,
+      "only_checker": 0,
+      "only_invariant": 192,
+      "undecided": 0,
+      "first_seed_caught": 38,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 0,
+        "crashes": 0,
+        "partitions": 16,
+        "all": 57
+      }
+    },
+    {
+      "bug": "local-read",
+      "runs": 5000,
+      "by_invariant": 0,
+      "by_checker": 29,
+      "by_either": 29,
+      "only_checker": 29,
+      "only_invariant": 0,
+      "undecided": 0,
+      "first_seed_caught": 90,
+      "caught_by_fault": {
+        "none": 0,
+        "loss and duplication": 0,
+        "crashes": 1,
+        "partitions": 2,
+        "all": 11
+      }
+    },
+    {
+      "bug": "commit-no-quorum",
+      "runs": 5000,
+      "by_invariant": 4274,
+      "by_checker": 592,
+      "by_either": 4274,
+      "only_checker": 0,
+      "only_invariant": 3682,
+      "undecided": 0,
+      "first_seed_caught": 1,
+      "caught_by_fault": {
+        "none": 512,
+        "loss and duplication": 530,
+        "crashes": 879,
+        "partitions": 859,
+        "all": 1280
+      }
+    }
+  ],
+  "targeted": {
+    "forget-vote": {
+      "with_defect": {
+        "campaign": "targeted/forget-vote",
+        "bug": "forget-vote",
+        "runs": 20000,
+        "by_invariant": 65,
+        "by_checker": 0,
+        "by_either": 65,
+        "only_checker": 0,
+        "only_invariant": 65,
+        "undecided": 0,
+        "first_seed_caught": 230
+      },
+      "correct_algorithm_same_faults": {
+        "campaign": "targeted-correct/forget-vote",
+        "bug": "",
+        "runs": 5000,
+        "by_invariant": 0,
+        "by_checker": 0,
+        "by_either": 0,
+        "only_checker": 0,
+        "only_invariant": 0,
+        "undecided": 0,
+        "first_seed_caught": null
+      }
+    },
+    "commit-old-term": {
+      "with_defect": {
+        "campaign": "targeted/commit-old-term",
+        "bug": "commit-old-term",
+        "runs": 20000,
+        "by_invariant": 0,
+        "by_checker": 0,
+        "by_either": 0,
+        "only_checker": 0,
+        "only_invariant": 0,
+        "undecided": 0,
+        "first_seed_caught": null
+      },
+      "correct_algorithm_same_faults": {
+        "campaign": "targeted-correct/commit-old-term",
+        "bug": "",
+        "runs": 5000,
+        "by_invariant": 0,
+        "by_checker": 0,
+        "by_either": 0,
+        "only_checker": 0,
+        "only_invariant": 0,
+        "undecided": 0,
+        "first_seed_caught": null
+      }
+    }
+  },
+  "targeted_flags": {
+    "forget-vote": {
+      "crash_every": 40,
+      "crash_for": 4,
+      "election": 30,
+      "partition_every": 0,
+      "drop": 10
+    },
+    "commit-old-term": {
+      "nodes": 5,
+      "crash_every": 60,
+      "crash_for": 40,
+      "partition_every": 150,
+      "partition_for": 80,
+      "drop": 10,
+      "clients": 6,
+      "ops": 120
+    }
+  },
+  "invariants_broken": [
+    {
+      "campaign": "main/commit-no-quorum",
+      "invariant": "election safety",
+      "runs": 3256
+    },
+    {
+      "campaign": "main/commit-no-quorum",
+      "invariant": "state machine safety",
+      "runs": 1018
+    },
+    {
+      "campaign": "main/double-vote",
+      "invariant": "election safety",
+      "runs": 2082
+    },
+    {
+      "campaign": "main/double-vote",
+      "invariant": "state machine safety",
+      "runs": 1
+    },
+    {
+      "campaign": "main/no-truncate",
+      "invariant": "state machine safety",
+      "runs": 686
+    },
+    {
+      "campaign": "main/stale-append",
+      "invariant": "state machine safety",
+      "runs": 194
+    },
+    {
+      "campaign": "main/volatile-log",
+      "invariant": "state machine safety",
+      "runs": 713
+    },
+    {
+      "campaign": "main/vote-any-log",
+      "invariant": "state machine safety",
+      "runs": 1913
+    }
+  ]
+}
