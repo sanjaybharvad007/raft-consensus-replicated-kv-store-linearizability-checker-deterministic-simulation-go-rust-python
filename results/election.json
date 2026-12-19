@@ -1,0 +1,82 @@
+{
+  "max_message_delay_ticks": 6,
+  "settings": [
+    {
+      "election_ticks": 3,
+      "heartbeat_ticks": 1,
+      "runs": 1000,
+      "leaderless_percent": 40.04,
+      "elections_per_run": 78.21,
+      "terms_per_run": 481.75,
+      "ops_completed_per_run": 388.43,
+      "unknown_percent": 11.6,
+      "messages_lost_percent": 2.0
+    },
+    {
+      "election_ticks": 6,
+      "heartbeat_ticks": 1,
+      "runs": 1000,
+      "leaderless_percent": 2.77,
+      "elections_per_run": 4.1,
+      "terms_per_run": 11.44,
+      "ops_completed_per_run": 710.02,
+      "unknown_percent": 5.5,
+      "messages_lost_percent": 2.0
+    },
+    {
+      "election_ticks": 10,
+      "heartbeat_ticks": 2,
+      "runs": 1000,
+      "leaderless_percent": 2.43,
+      "elections_per_run": 3.14,
+      "terms_per_run": 5.51,
+      "ops_completed_per_run": 702.96,
+      "unknown_percent": 5.41,
+      "messages_lost_percent": 2.0
+    },
+    {
+      "election_ticks": 20,
+      "heartbeat_ticks": 4,
+      "runs": 1000,
+      "leaderless_percent": 3.33,
+      "elections_per_run": 3.09,
+      "terms_per_run": 4.12,
+      "ops_completed_per_run": 684.9,
+      "unknown_percent": 5.52,
+      "messages_lost_percent": 2.0
+    },
+    {
+      "election_ticks": 40,
+      "heartbeat_ticks": 8,
+      "runs": 1000,
+      "leaderless_percent": 5.33,
+      "elections_per_run": 3.12,
+      "terms_per_run": 3.58,
+      "ops_completed_per_run": 664.46,
+      "unknown_percent": 5.7,
+      "messages_lost_percent": 2.0
+    },
+    {
+      "election_ticks": 80,
+      "heartbeat_ticks": 16,
+      "runs": 1000,
+      "leaderless_percent": 8.6,
+      "elections_per_run": 2.84,
+      "terms_per_run": 3.05,
+      "ops_completed_per_run": 648.36,
+      "unknown_percent": 5.81,
+      "messages_lost_percent": 2.0
+    },
+    {
+      "election_ticks": 160,
+      "heartbeat_ticks": 32,
+      "runs": 1000,
+      "leaderless_percent": 15.7,
+      "elections_per_run": 2.75,
+      "terms_per_run": 2.86,
+      "ops_completed_per_run": 597.0,
+      "unknown_percent": 6.46,
+      "messages_lost_percent": 1.99
+    }
+  ]
+}
