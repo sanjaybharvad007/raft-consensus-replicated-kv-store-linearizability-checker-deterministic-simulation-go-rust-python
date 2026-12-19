@@ -1,0 +1,9 @@
+{
+  "name": "raftkv-client",
+  "version": "1.0.0",
+  "description": "Client for the replicated key-value store. No dependencies; needs Node 22.18 or newer.",
+  "type": "module",
+  "main": "src/client.ts",
+  "scripts": { "test": "node --test test/*.test.ts" },
+  "license": "MIT"
+}
