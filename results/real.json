@@ -1,0 +1,72 @@
+{
+  "failover": {
+    "trials": 15,
+    "election_timeout_ms": [
+      150,
+      300
+    ],
+    "median_ms": 184.69346500000938,
+    "min_ms": 130.66728700005115,
+    "max_ms": 270.13916000009885
+  },
+  "throughput": [
+    {
+      "fsync": false,
+      "clients": 4,
+      "seconds": 5.0,
+      "operations": 1654,
+      "operations_per_second": 330.8,
+      "p50_ms": 10.745938000013666,
+      "p99_ms": 26.703225649989704,
+      "verdict": "linearizable"
+    },
+    {
+      "fsync": true,
+      "clients": 4,
+      "seconds": 5.0,
+      "operations": 1347,
+      "operations_per_second": 269.4,
+      "p50_ms": 13.502099000106682,
+      "p99_ms": 34.763627899978864,
+      "verdict": "linearizable"
+    }
+  ],
+  "chaos": [
+    {
+      "defect": "none",
+      "failure": "leader killed with kill -9, restarted after 0.4 s",
+      "failures_injected": 14,
+      "operations": 6021,
+      "unknown_outcomes": 51,
+      "verdict": "linearizable",
+      "stuck_operation": "-"
+    },
+    {
+      "defect": "none",
+      "failure": "leader frozen 0.8 s, then resumed",
+      "failures_injected": 11,
+      "operations": 3816,
+      "unknown_outcomes": 18,
+      "verdict": "linearizable",
+      "stuck_operation": "-"
+    },
+    {
+      "defect": "local-read",
+      "failure": "leader frozen 0.8 s, then resumed",
+      "failures_injected": 11,
+      "operations": 6231,
+      "unknown_outcomes": 11,
+      "verdict": "linearizable",
+      "stuck_operation": "-"
+    },
+    {
+      "defect": "volatile-log",
+      "failure": "leader killed with kill -9, restarted after 0.4 s",
+      "failures_injected": 13,
+      "operations": 4761,
+      "unknown_outcomes": 52,
+      "verdict": "linearizable",
+      "stuck_operation": "-"
+    }
+  ]
+}
