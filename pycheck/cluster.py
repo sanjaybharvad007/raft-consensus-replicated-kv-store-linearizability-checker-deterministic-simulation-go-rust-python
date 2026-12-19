@@ -142,3 +142,51 @@ class Recorder:
         with self.lock:
             self.clock += 1
             op["return"], op["result"], op["wall_end"] = self.clock, result, time.perf_counter()
+
+    def discard(self, op: dict) -> None:
+        with self.lock:
+            self.ops.remove(op)
+
+
+def workload(cluster: Cluster, recorder: Recorder, seconds: float, clients: int = 4, keys: int = 2, values: int = 3, seed: int = 0, pause: float = 0.002) -> None:
+    """Clients issue random operations until time is up, following redirects and never retrying an unknown outcome."""
+    import random
+    deadline = time.time() + seconds
+
+    def client(c: int):
+        rng, target = random.Random(seed * 1000 + c), c % cluster.n
+        while time.time() < deadline:
+            kind = rng.choice(["put", "get", "cas"])
+            cmd = {"op": kind, "key": f"k{rng.randrange(keys)}"}
+            if kind != "get":
+                cmd["value"] = str(rng.randint(1, values))
+            if kind == "cas":
+                cmd["expect"] = str(rng.randint(1, values))
+            op = recorder.invoke(c, cmd)
+            outcome, detail = call(cluster.ports[target], {**cmd, "id": op["id"]})
+            if outcome == "ok":
+                recorder.complete(op, detail)
+            elif outcome == "redirect":
+                recorder.discard(op)
+                target = detail if detail is not None and detail >= 0 else rng.randrange(cluster.n)
+                time.sleep(0.005)
+            else:
+                target = rng.randrange(cluster.n)       # the operation stays in the history with no return
+            time.sleep(pause)
+
+    threads = [threading.Thread(target=client, args=(c,)) for c in range(clients)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+
+def check(ops: list, limit: int = 2_000_000) -> list:
+    """Run the Rust checker. Returns one (run, verdict, operations, key, stuck operation) per run."""
+    from . import reference
+    with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as f:
+        f.write(reference.to_tsv(ops))
+    done = subprocess.run([str(ROOT / "build" / "lincheck"), f.name, "--limit", str(limit)], capture_output=True, text=True)
+    if done.returncode == 2:
+        raise RuntimeError(done.stderr)
+    return [tuple(line.split("\t")) for line in done.stdout.splitlines()]
