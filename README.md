@@ -149,3 +149,51 @@ generated histories, about half of them with one result deliberately altered.
 
 On the simulator's own histories the Rust checker handles 1.4 million operations per second (5,000 runs,
 221,768 operations, 0.16 s).
+
+### 3. Seven of nine defects fall to random fault injection, at very different rates
+
+Each defect was run 5,000 times under the default fault mix. Two detectors looked at every run: the
+simulator's internal invariants, and the checker.
+
+![Runs in which each defect was caught](results/figures/detection.png)
+
+| Defect | Caught by invariants | Caught by checker | First seed that caught it |
+|---|---|---|---|
+| `commit-no-quorum` | 4,274 | 592 | 1 |
+| `double-vote` | 2,083 | 5 | 1 |
+| `vote-any-log` | 1,913 | 321 | 1 |
+| `volatile-log` | 713 | 53 | 9 |
+| `no-truncate` | 686 | 47 | 13 |
+| `stale-append` | 194 | 2 | 38 |
+| `local-read` | **0** | 29 | 90 |
+| `forget-vote` | 0 | 0 | not in 5,000 |
+| `commit-old-term` | 0 | 0 | not in 5,000 |
+
+Two things stand out.
+
+**The internal invariants are the stronger detector by a wide margin, and they are blind to one defect.**
+Wherever both detectors fired, the invariants fired in every run the checker did and many more: an
+inconsistency inside the cluster usually does not reach a client within sixty operations. But
+`local-read`, a leader answering reads from its own memory, breaks nothing inside the cluster. Every log
+agrees and every state machine is right. Only a client is told something stale, and only the checker,
+which reads what clients were told, can know. It did so in 29 runs of 5,000.
+
+**Detection rate says little about severity.** `stale-append` and `local-read` each lose or misreport
+data, and each shows in under 4% of runs.
+
+### 4. The last two defects: one needs aimed faults, the other needs a script
+
+`forget-vote` (the vote is not persisted) only matters if a node crashes after voting and is back within
+the same term. With crashes lasting 120 ticks and terms lasting 20 to 40, that almost never happens. With
+outages shortened to 4 ticks and crashes every 40, it was caught in 65 of 20,000 runs, first at seed 230.
+The correct algorithm passed 5,000 runs under the same faults.
+
+`commit-old-term` was never caught: not in 5,000 default runs, not in 7,500 runs of the fault ablation,
+not in 20,000 runs on five nodes with faults chosen for it. This is the mistake that Figure 8 of the Raft
+paper exists to warn about. It needs three elections in a particular order with particular messages lost
+between them, and then a fourth.
+
+`go/raft/figure8_test.go` writes that sequence out by hand. With the defect, a node commits a client's
+write, tells the client so, and three other nodes then agree on a log in which the write never happened.
+With the correct algorithm the same sequence is harmless. A script of about thirty steps found what 32,500
+random runs did not.
