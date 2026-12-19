@@ -358,3 +358,29 @@ scripts/           report.py (figures), demo.sh
 results/           JSON written by the experiments, figures
 docs/              design, the nine defects, history format
 ```
+
+## Testing
+
+`make test` runs all of it.
+
+| Suite | Tests | What it covers |
+|---|---|---|
+| Go (`go test`) | 19 | Elections, replication, majorities, vote rules, log repair, commit rules, restart; Figure 8 with and without the defect; simulator determinism and 400 seeded runs |
+| Rust (`cargo test`) | 12 | Stale reads, concurrent reads and writes, compare-and-set, unknown outcomes, independent keys, memoisation, the state limit, bad input |
+| TypeScript (`node --test`) | 7 | Redirects, no leader, what is retried and what is not, refused connections |
+| Java (main-based) | 8 | The same, against the JDK's HTTP server |
+| Python (`pytest`) | 22 | Reference checker; Rust against reference on 2,000 histories; simulator and checker through their command lines; SQL reports; a real cluster: operations, redirects, both other clients, leader kill, full restart, minority, history under kills |
+| **Total** | **68** | |
+
+## References
+
+- Ongaro, Ousterhout. *In Search of an Understandable Consensus Algorithm.* USENIX ATC 2014. Figure 8 is in section 5.4.2.
+- Herlihy, Wing. *Linearizability: A Correctness Condition for Concurrent Objects.* TOPLAS 1990.
+- Wing, Gong. *Testing and Verifying Concurrent Objects.* JPDC 1993.
+- Lowe. *Testing for Linearizability.* Concurrency and Computation, 2017.
+- Kingsbury. *Jepsen* analyses, jepsen.io. The treatment of operations with unknown outcomes follows them.
+- FoundationDB. *Testing Distributed Systems with Deterministic Simulation.* Strange Loop 2014.
+
+## License
+
+MIT
