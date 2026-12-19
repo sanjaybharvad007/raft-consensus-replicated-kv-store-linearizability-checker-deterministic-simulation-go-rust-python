@@ -43,3 +43,52 @@ class Cluster:
             self.start_node(i)
         self.wait_for_leader()
         return self
+
+    def kill(self, i: int) -> None:
+        """kill -9: no chance to flush anything."""
+        p = self.processes[i]
+        if p and p.poll() is None:
+            p.kill()
+            p.wait()
+        self.processes[i] = None
+
+    def freeze(self, i: int) -> None:
+        self.processes[i].send_signal(signal.SIGSTOP)
+
+    def thaw(self, i: int) -> None:
+        self.processes[i].send_signal(signal.SIGCONT)
+
+    def stop(self) -> None:
+        for i in range(self.n):
+            if self.processes[i] and self.processes[i].poll() is None:
+                self.processes[i].send_signal(signal.SIGCONT)
+            self.kill(i)
+
+    def __enter__(self):
+        try:
+            return self.start()
+        except BaseException:
+            self.stop()
+            raise
+
+    def __exit__(self, *exc):
+        self.stop()
+
+    def status(self, i: int):
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", self.ports[i], timeout=0.5)
+            conn.request("GET", "/status")
+            out = json.loads(conn.getresponse().read())
+            conn.close()
+            return out
+        except (OSError, http.client.HTTPException, ValueError):
+            return None
+
+    def leader(self):
+        """The node that says it leads the highest term, or None."""
+        best = None
+        for i in range(self.n):
+            s = self.status(i)
+            if s and s["role"] == "leader" and (best is None or s["term"] > best["term"]):
+                best = s
+        return best["id"] if best else None
