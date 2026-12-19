@@ -96,3 +96,39 @@ const kv = new RaftClient(["127.0.0.1:7000", "127.0.0.1:7001", "127.0.0.1:7002"]
 await kv.put("a", "1");
 await kv.cas("a", "1", "2");   // true
 ```
+
+## How it fits together
+
+```text
+                     ┌──────────────── go/raft: the algorithm, as a pure state machine ───────────────┐
+                     │                                                                                │
+        go/sim: one thread, one seed                                              go/cmd/kvnode: timer, HTTP, file
+        clock, network, disks and failures are simulated                          one real process per node
+                     │                                                                                │
+         history.tsv + stats.ndjson                                        Python harness: clients, kill -9, freeze
+                     │                                                                                │
+                     └──────────► checker (Rust): is the history linearizable? ◄──────────────────────┘
+                                          │
+                              DuckDB: sql/analysis.sql
+```
+
+The same Raft code runs on both sides. [docs/design.md](docs/design.md) explains why that matters and
+what each part checks. [docs/bugs.md](docs/bugs.md) lists the nine defects.
+[docs/history-format.md](docs/history-format.md) defines the file the checker reads.
+
+## Findings
+
+### 1. The correct implementation: 30,000 runs, nothing found
+
+20,000 runs under the default mix (5% of messages lost, 3% duplicated, delays of 1 to 6 ticks, partitions
+and crashes every few hundred ticks) and 10,000 under two harsher mixes. No run broke an internal
+invariant and every history was linearizable. On average a run saw 6.8 crashes, 4.7 partitions and 6
+leader changes, and left the clients not knowing the outcome of 17% of their operations.
+
+This is evidence, not proof. Finding 4 shows a defect that this many runs do not reach.
+
+Two rules in how a follower handles an `AppendEntries` request that arrives late or twice are easy to get
+wrong, and each has a unit test: it must not shorten its log when an older, shorter request arrives after
+a newer one, and it must not move its commit index backwards or past what the request vouches for. My
+first draft had the second one wrong. I found it by reading the code before the simulator existed, so I
+cannot say whether the simulator would have.
