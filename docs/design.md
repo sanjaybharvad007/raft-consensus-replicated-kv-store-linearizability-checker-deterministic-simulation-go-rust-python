@@ -39,3 +39,23 @@ Its cost grows with the number of operations that overlap in time on one key, no
 history, which is why histories here use several clients and few keys.
 
 The checker knows nothing about Raft. It would check any store with these three operations.
+
+## Clients and unknown outcomes
+
+When a request gets no answer, the command may or may not have been applied. Three places have to treat
+this honestly:
+
+- The history: the operation stays, with no return time, and the checker considers both possibilities.
+- The clients: a put or a get is sent again; a compare-and-set is not (see the comment in
+  `sdk/typescript/src/client.ts`).
+- The server: if the entry at the index it proposed turns out to belong to another term, the proposal was
+  overwritten, and the server answers 504 and not an error that would suggest "certainly not applied".
+
+A request refused with 409 (not the leader) or by a closed port certainly did not happen and is retried
+freely.
+
+## What is left out
+
+Log compaction and snapshots, membership changes, batching of client commands, read leases, and
+pre-vote. The server rewrites its whole state file on every change, which is simple and correct and makes
+it slow once the log is long.
