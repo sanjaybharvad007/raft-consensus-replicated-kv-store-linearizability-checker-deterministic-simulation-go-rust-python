@@ -43,3 +43,25 @@ def test_a_gross_defect_is_caught_by_both(con):
     assert row["by_invariant"] > 100 and row["by_checker"] > 5 and row["by_either"] >= row["by_invariant"]
     kinds = {r["invariant"].strip() for r in analysis.run(con, "invariants_broken") if r["campaign"] == "no-quorum"}
     assert kinds <= {"state machine safety", "election safety"} and kinds
+
+
+def test_stale_reads_are_invisible_to_the_invariants_and_visible_to_the_checker(con):
+    """Every node's log and state stay consistent; only what a client was told is wrong."""
+    row = next(r for r in analysis.run(con, "detection") if r["campaign"] == "local-read")
+    assert row["by_invariant"] == 0
+    assert row["by_checker"] >= 1 and row["only_checker"] == row["by_checker"]
+
+
+def test_availability_report(con):
+    rows = {r["campaign"]: r for r in analysis.run(con, "availability")}
+    calm, rough = rows["calm"], rows["correct"]
+    assert calm["unknown_percent"] == 0 and calm["messages_lost_percent"] == 0 and calm["elections_per_run"] == 1
+    assert rough["leaderless_percent"] > calm["leaderless_percent"] and rough["unknown_percent"] > 0
+    assert 3 < rough["messages_lost_percent"] < 7                      # drop is 5%
+
+
+def test_every_named_query_runs():
+    c = analysis.connect()
+    assert set(analysis.queries()) == {"detection", "invariants_broken", "availability"}
+    for name in analysis.queries():
+        analysis.run(c, name)
