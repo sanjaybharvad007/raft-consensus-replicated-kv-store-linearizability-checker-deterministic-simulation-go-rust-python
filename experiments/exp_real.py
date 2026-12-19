@@ -62,3 +62,17 @@ def chaos(bug: str = "", seconds: float = 20.0, freeze: bool = False) -> dict:
         row = cluster.check(rec.ops)[0]
     return {"defect": bug or "none", "failure": "leader frozen 0.8 s, then resumed" if freeze else "leader killed with kill -9, restarted after 0.4 s", "failures_injected": events[0],
             "operations": len(rec.ops), "unknown_outcomes": sum(o["return"] < 0 for o in rec.ops), "verdict": row[1], "stuck_operation": row[4]}
+
+
+def main():
+    out = {"failover": failover(), "throughput": [throughput(False), throughput(True)],
+           "chaos": [chaos(), chaos(freeze=True), chaos(bug="local-read", freeze=True), chaos(bug="volatile-log")]}
+    for key in ("failover",):
+        print(out[key])
+    for row in out["throughput"] + out["chaos"]:
+        print(row, flush=True)
+    common.save("real", out)
+
+
+if __name__ == "__main__":
+    main()
